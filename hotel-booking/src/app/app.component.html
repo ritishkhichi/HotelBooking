@@ -1,0 +1,140 @@
+<div class="page">
+  <div class="shell">
+    <header class="header">
+      <div class="header-main">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">H</span>
+          <div class="brand-copy">
+            <span class="brand-text">Hotel reservation</span>
+            <span class="brand-sub">Travel-optimized room assignment</span>
+          </div>
+        </div>
+        <div class="stats" role="group" aria-label="Hotel occupancy">
+          <div class="stat">
+            <span class="stat-value">{{ occupancy().available }}</span>
+            <span class="stat-label">Available</span>
+          </div>
+          <div class="stat stat--muted">
+            <span class="stat-value">{{ occupancy().booked }}</span>
+            <span class="stat-label">Booked</span>
+          </div>
+          <div class="stat stat--muted">
+            <span class="stat-value">{{ occupancy().total }}</span>
+            <span class="stat-label">Total rooms</span>
+          </div>
+        </div>
+      </div>
+      <p class="tagline">
+        Floors 1–9: ten rooms each (101–110 … 901–910) · Floor 10: 1001–1007 · Up to
+        <strong>{{ maxBooking }}</strong> rooms per booking
+      </p>
+    </header>
+
+    <section class="panel" aria-label="Booking controls">
+      <div class="panel-row">
+        <label class="field">
+          <span class="field-label">No of Rooms</span>
+          <input
+            type="number"
+            min="1"
+            [max]="maxBooking"
+            class="field-input"
+            [value]="roomCountInput()"
+            (input)="onInput($any($event.target).value)"
+            (keydown)="onRoomsKeydown($event)"
+            aria-describedby="rooms-hint"
+          />
+          <span id="rooms-hint" class="field-hint">Enter 1–{{ maxBooking }}, then Book or press Enter</span>
+        </label>
+        <div class="actions">
+          <button type="button" class="btn primary" (click)="book()">
+            <span class="btn-icon" aria-hidden="true">✓</span>
+            Book
+          </button>
+          <button type="button" class="btn" (click)="reset()">Reset</button>
+          <button type="button" class="btn btn-ghost" (click)="randomize()">Random</button>
+        </div>
+      </div>
+    </section>
+
+    @if (statusMessage(); as msg) {
+      <div
+        class="banner"
+        [class.banner--success]="statusVariant() === 'success'"
+        [class.banner--error]="statusVariant() === 'error'"
+        [class.banner--info]="statusVariant() === 'info'"
+        role="status"
+        aria-live="polite"
+      >
+        <span class="banner-icon" aria-hidden="true">
+          @switch (statusVariant()) {
+            @case ('success') { ✓ }
+            @case ('error') { ! }
+            @default { ℹ }
+          }
+        </span>
+        <div class="banner-body">
+          <p class="banner-text">{{ msg }}</p>
+          @if (lastBookedIds(); as ids) {
+            @if (ids.length > 0 && lastTotalMinutes() !== null) {
+              <p class="banner-meta">
+                <span class="meta-chip">{{ ids.length }} rooms</span>
+                <span class="meta-chip">{{ lastTotalMinutes() }} min travel</span>
+                <span class="meta-chip mono">{{ ids.join(' · ') }}</span>
+              </p>
+            }
+          }
+        </div>
+      </div>
+    }
+
+    <section class="floorplan" aria-label="Hotel floor plan">
+      <div class="floorplan-head">
+        <span class="floorplan-title">Floor plan</span>
+        <div class="legend" aria-hidden="true">
+          <span class="pill"><span class="swatch swatch--free"></span> Available</span>
+          <span class="pill"><span class="swatch swatch--booked"></span> Booked</span>
+          <span class="pill"><span class="swatch swatch--shaft"></span> Lift / stairs</span>
+          <span class="pill"><span class="swatch swatch--recent"></span> Last booking</span>
+        </div>
+      </div>
+
+      <div class="grid-scroll">
+        <div class="grid-wrap">
+          <div class="grid-header" aria-hidden="true">
+            <span class="gh gh-corner"></span>
+            <span class="gh gh-shaft">Lift</span>
+            @for (n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track n) {
+              <span class="gh">{{ n }}</span>
+            }
+          </div>
+          @for (row of floorsLayout(); track row.floor) {
+            <div class="floor-row" [attr.aria-label]="'Floor ' + row.floor">
+              <span class="floor-label">F{{ row.floor }}</span>
+              <div class="shaft" title="Lift and stairs (left side of building)">
+                <span class="shaft-inner" aria-hidden="true"></span>
+              </div>
+              @for (room of row.rooms; track room.id) {
+                <div
+                  class="room"
+                  [class.room--booked]="room.booked"
+                  [class.room--recent]="recentBookSet().has(room.id)"
+                  [attr.title]="room.booked ? room.id + ' (booked)' : room.id + ' (available)'"
+                >
+                  <span class="room-id">{{ room.id }}</span>
+                </div>
+              }
+              @for (_ of padSlots(row.padEnd); track $index) {
+                <span class="room room--pad" aria-hidden="true"></span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <p>Horizontal: 1 min per adjacent room · Vertical: 2 min per floor (via lift/stairs).</p>
+    </footer>
+  </div>
+</div>
